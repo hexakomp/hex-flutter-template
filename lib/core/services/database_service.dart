@@ -6,14 +6,14 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
-import '../config/app_config.dart';
+import 'hex_template.dart';
 
 /// SQLite Database Service managing local schema, tables, and CRUD operations across Mobile, Desktop, and Web.
 class DatabaseService {
   static DatabaseService? _instance;
   Database? _db;
 
-  static const String databaseName = AppConfig.databaseName;
+  static String get databaseName => HexTemplate.config.databaseName;
   static const int databaseVersion = 1;
 
   // Table names
@@ -23,7 +23,7 @@ class DatabaseService {
   /// Hashes a password with a deterministic per-user salt using SHA-256.
   /// In production, prefer bcrypt or Argon2 with a random salt stored alongside the hash.
   static String hashPassword(String password, String email) {
-    final saltedInput = '$email:$password:${AppConfig.authSalt}';
+    final saltedInput = '$email:$password:${HexTemplate.config.authSalt}';
     final bytes = utf8.encode(saltedInput);
     return sha256.convert(bytes).toString();
   }

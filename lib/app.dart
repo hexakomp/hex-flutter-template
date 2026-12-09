@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'core/config/app_strings.dart';
+import 'core/services/hex_template.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/app_shell.dart';
@@ -13,16 +13,19 @@ import 'features/entity/entity.dart';
 // Root Application Widget
 // ──────────────────────────────────────────────────────────────────────────────
 
-/// Root Application Widget.
+/// Optional root application widget for host apps that want the full pre-wired
+/// [MaterialApp.router] shell out of the box.
 class HexApp extends ConsumerWidget {
-  const HexApp({super.key});
+  final String? title;
+
+  const HexApp({super.key, this.title});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: AppStrings.appTitle,
+      title: title ?? HexTemplate.config.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
@@ -33,29 +36,11 @@ class HexApp extends ConsumerWidget {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Router Provider
+// Composable Routes & Router Helpers
 // ──────────────────────────────────────────────────────────────────────────────
 
-/// Provides the [GoRouter] instance wired to Riverpod auth state.
-/// The router re-evaluates its redirect guard whenever [authProvider] changes.
-final routerProvider = Provider<GoRouter>((ref) {
-  final authListenable = _AuthListenable(ref);
-  ref.onDispose(authListenable.dispose);
-
-  return GoRouter(
-    navigatorKey: AppRouter.rootNavigatorKey,
-    initialLocation: '/dashboard',
-    refreshListenable: authListenable,
-    redirect: (BuildContext context, GoRouterState state) {
-      final isAuthenticated = ref.read(authProvider).isAuthenticated;
-      final isAuthRoute =
-          state.matchedLocation == '/login' || state.matchedLocation == '/register';
-
-      if (!isAuthenticated && !isAuthRoute) return '/login';
-      if (isAuthenticated && isAuthRoute) return '/dashboard';
-      return null;
-    },
-    routes: [
+/// Auth routes (`/login`, `/register`) that can be embedded in a host [GoRouter].
+List<RouteBase> hexAuthRoutes() => [
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
@@ -64,6 +49,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
       ),
+    ];
+
+/// Shell-wrapped feature routes (`/dashboard`, `/entities`) that can be embedded
+/// in a host [GoRouter], with optional [extraShellRoutes] added inside [AppShell].
+List<RouteBase> hexShellRoutes({
+  List<RouteBase> extraShellRoutes = const [],
+}) =>
+    [
       ShellRoute(
         navigatorKey: AppRouter.shellNavigatorKey,
         builder: (context, state, child) {
@@ -94,10 +87,47 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          ...extraShellRoutes,
         ],
       ),
+    ];
+
+/// Creates a [GoRouter] wired to [authProvider], with optional [extraShellRoutes]
+/// and [extraRootRoutes] for host app extensions.
+GoRouter createHexRouter(
+  Ref ref, {
+  String initialLocation = '/dashboard',
+  List<RouteBase> extraShellRoutes = const [],
+  List<RouteBase> extraRootRoutes = const [],
+}) {
+  final authListenable = HexAuthListenable(ref);
+  ref.onDispose(authListenable.dispose);
+
+  return GoRouter(
+    navigatorKey: AppRouter.rootNavigatorKey,
+    initialLocation: initialLocation,
+    refreshListenable: authListenable,
+    redirect: (BuildContext context, GoRouterState state) {
+      final isAuthenticated = ref.read(authProvider).isAuthenticated;
+      final isAuthRoute =
+          state.matchedLocation == '/login' || state.matchedLocation == '/register';
+
+      if (!isAuthenticated && !isAuthRoute) return '/login';
+      if (isAuthenticated && isAuthRoute) return '/dashboard';
+      return null;
+    },
+    routes: [
+      ...hexAuthRoutes(),
+      ...hexShellRoutes(extraShellRoutes: extraShellRoutes),
+      ...extraRootRoutes,
     ],
   );
+}
+
+/// Provides the default [GoRouter] instance wired to Riverpod auth state.
+/// The router re-evaluates its redirect guard whenever [authProvider] changes.
+final routerProvider = Provider<GoRouter>((ref) {
+  return createHexRouter(ref);
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -118,8 +148,8 @@ class AppRouter {
 
 /// A [ChangeNotifier] that notifies [GoRouter]'s [refreshListenable] whenever
 /// the authentication state changes, triggering a redirect re-evaluation.
-class _AuthListenable extends ChangeNotifier {
-  _AuthListenable(Ref ref) {
+class HexAuthListenable extends ChangeNotifier {
+  HexAuthListenable(Ref ref) {
     _subscription = ref.listen<AuthState>(
       authProvider,
       (_, __) => notifyListeners(),

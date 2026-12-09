@@ -54,6 +54,80 @@ web/                              # Web entrypoints & SQLite WASM assets
 
 ---
 
+## Using as a Library from GitHub (`libv1`)
+
+You can import `hex_flutter_template` directly into a host Flutter app without cloning the template.
+
+### 1. Add the Git Dependency
+
+In your host app's `pubspec.yaml`:
+
+```yaml
+dependencies:
+  hex_flutter_template:
+    git:
+      url: https://github.com/hexakomp/hex-flutter-template.git
+      ref: libv1
+```
+
+### 2. Initialize in `main.dart`
+
+#### Option A — Local SQLite Mode (default)
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hex_flutter_template/hex_flutter_template.dart';
+
+void main() async {
+  await HexTemplate.init();
+  runApp(const ProviderScope(child: HexApp()));
+}
+```
+
+#### Option B — REST API Host App (no SQLite)
+
+Pass `useLocalDatabase: false` and override `authRepositoryProvider` / `entityRepositoryProvider` with your REST implementations:
+
+```dart
+void main() async {
+  await HexTemplate.init(
+    config: const HexTemplateConfig(
+      useLocalDatabase: false,
+      apiBaseUrl: 'https://api.yourapp.com/api/v1',
+      appTitle: 'My Host App',
+    ),
+  );
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(MyRestAuthRepository()),
+        entityRepositoryProvider.overrideWithValue(MyRestEntityRepository()),
+      ],
+      child: const HexApp(),
+    ),
+  );
+}
+```
+
+### 3. Composable Routing (Optional)
+
+If your host app uses its own `MaterialApp.router` and `GoRouter`, embed the library's routes instead of using `HexApp`:
+
+- Use `createHexRouter(ref, extraShellRoutes: [...], extraRootRoutes: [...])`, or
+- Compose `...hexAuthRoutes()` and `...hexShellRoutes(extraShellRoutes: [...])` into your own `GoRouter` with `HexAuthListenable(ref)` as `refreshListenable`.
+
+### 4. Follow the Lego Structure in Your Host App
+
+- **Scaffold new features** in your host app with:
+  ```bash
+  dart run hex_flutter_template:add_feature <feature_name>
+  ```
+- **AI Agent Skill**: Copy `.agents/skills/hex-lego-architecture/` from this repository into your host app's `.agents/skills/` (or your global agent skills directory) so your AI coding assistant enforces the Lego barrel-export and repository-override rules automatically.
+
+---
+
 ## How to Use This Template in a New Project
 
 ### 1. Create Your New Repository / Local Copy
