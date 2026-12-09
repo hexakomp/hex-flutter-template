@@ -73,7 +73,31 @@ Always define a repository interface (`abstract class I<Feature>Repository`) and
 1. Call `await HexTemplate.init()` (with `useLocalDatabase: true`, the default).
 2. Use `DatabaseService.instance` in your local repository implementations.
 
-## 5. Routing Integration
+## 5. Routing & Sidebar Menu Integration
 
-- For full template shell: pass `extraShellRoutes` / `extraRootRoutes` to `createHexRouter(ref, ...)` or render `HexApp()`.
-- For a custom host `GoRouter`: compose `hexAuthRoutes()` and `hexShellRoutes(extraShellRoutes: [...])`, and attach `HexAuthListenable(ref)` as `refreshListenable`.
+Creating a feature with `add_feature` generates the files under `lib/features/<name>/`, **not** the menu item or route. To make the new feature appear in the sidebar and be navigable:
+
+1. **Register the sidebar item** via `navItemsProvider` in `ProviderScope(overrides: [...])`:
+   ```dart
+   navItemsProvider.overrideWithValue([
+     ...AppSidebar.defaultNavItems,
+     const NavItem(
+       label: 'Product',
+       icon: Icons.shopping_bag_outlined,
+       route: '/product',
+     ),
+   ]),
+   ```
+2. **Register the route** via `routerProvider` + `createHexRouter` (or your own `GoRouter` using `hexAuthRoutes()` and `hexShellRoutes()`):
+   ```dart
+   routerProvider.overrideWith((ref) => createHexRouter(
+     ref,
+     extraShellRoutes: [
+       GoRoute(
+         path: '/product',
+         builder: (context, state) => const ProductScreen(),
+       ),
+     ],
+   )),
+   ```
+   Also attach `HexAuthListenable(ref)` as `refreshListenable` if building a custom `GoRouter`.

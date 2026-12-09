@@ -173,7 +173,20 @@ class ${pascalName}Screen extends ConsumerWidget {
 ''');
 
   stdout.writeln('Created Lego feature "$rawName" at ${featureDir.path}/');
-  stdout.writeln('Import it via: features/$rawName/$rawName.dart');
+  stdout.writeln('');
+  stdout.writeln('Next steps to show "$pascalName" in your host app UI:');
+  stdout.writeln('1. Import the barrel: features/$rawName/$rawName.dart');
+  stdout.writeln('2. Add a menu item & route in your ProviderScope overrides:');
+  stdout.writeln('   navItemsProvider.overrideWithValue([');
+  stdout.writeln('     ...AppSidebar.defaultNavItems,');
+  stdout.writeln("     const NavItem(label: '$pascalName', icon: Icons.extension_outlined, route: '/$rawName'),");
+  stdout.writeln('   ]),');
+  stdout.writeln('   routerProvider.overrideWith((ref) => createHexRouter(');
+  stdout.writeln('     ref,');
+  stdout.writeln('     extraShellRoutes: [');
+  stdout.writeln("       GoRoute(path: '/$rawName', builder: (context, state) => const ${pascalName}Screen()),");
+  stdout.writeln('     ],');
+  stdout.writeln('   )),');
 }
 
 String _toPascalCase(String input) {

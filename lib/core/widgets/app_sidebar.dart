@@ -19,19 +19,34 @@ class NavItem {
   });
 }
 
+/// Default provider for sidebar navigation items.
+///
+/// Override this in your host app's `ProviderScope` to add custom menu items:
+/// ```dart
+/// navItemsProvider.overrideWithValue([
+///   ...AppSidebar.defaultNavItems,
+///   const NavItem(label: 'Product', icon: Icons.shopping_bag_outlined, route: '/product'),
+/// ])
+/// ```
+final navItemsProvider = Provider<List<NavItem>>((ref) {
+  return AppSidebar.defaultNavItems;
+});
+
 /// Enterprise navigation sidebar widget. Brand name and subtitle are
 /// configurable via [AppStrings.sidebarBrandName] and [AppStrings.sidebarBrandSubtitle].
 class AppSidebar extends ConsumerWidget {
   final String currentLocation;
   final bool isDrawer;
+  final List<NavItem>? navItems;
 
   const AppSidebar({
     super.key,
     required this.currentLocation,
     this.isDrawer = false,
+    this.navItems,
   });
 
-  static const List<NavItem> navItems = [
+  static const List<NavItem> defaultNavItems = [
     NavItem(
       label: 'Dashboard',
       icon: Icons.home_outlined,
@@ -43,6 +58,9 @@ class AppSidebar extends ConsumerWidget {
       route: '/entities',
     ),
   ];
+
+  /// Alias kept for backwards compatibility; prefer [defaultNavItems] or [navItemsProvider].
+  static const List<NavItem> navItemsList = defaultNavItems;
 
   void _handleLogout(BuildContext context, WidgetRef ref) {
     CustomDialog.showConfirmation(
@@ -68,6 +86,7 @@ class AppSidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final List<NavItem> items = navItems ?? ref.watch(navItemsProvider);
     final authState = ref.watch(authProvider);
     final user = authState.currentUser;
     final userName = user?.name;
@@ -170,14 +189,14 @@ class AppSidebar extends ConsumerWidget {
             ),
 
             // ==========================================
-            // 3. NAVIGATION ITEMS LIST (Dashboard & Entity)
+            // 3. NAVIGATION ITEMS LIST
             // ==========================================
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                itemCount: navItems.length,
+                itemCount: items.length,
                 itemBuilder: (context, index) {
-                  final item = navItems[index];
+                  final item = items[index];
                   final isSelected = _isItemActive(item);
 
                   return _SidebarItem(

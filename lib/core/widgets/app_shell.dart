@@ -11,11 +11,13 @@ import 'theme_toggle_button.dart';
 class AppShell extends ConsumerStatefulWidget {
   final Widget child;
   final String currentLocation;
+  final List<NavItem>? navItems;
 
   const AppShell({
     super.key,
     required this.child,
     required this.currentLocation,
+    this.navItems,
   });
 
   @override
@@ -25,8 +27,8 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  String _getPageTitle() {
-    for (final item in AppSidebar.navItems) {
+  String _getPageTitle(List<NavItem> items) {
+    for (final item in items) {
       if (widget.currentLocation.startsWith(item.route)) {
         return item.label;
       }
@@ -55,6 +57,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               child: AppSidebar(
                 currentLocation: widget.currentLocation,
                 isDrawer: true,
+                navItems: widget.navItems,
               ),
             ),
       // Mobile / Tablet Right AI Assistant Overlay Drawer
@@ -83,6 +86,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   child: AppSidebar(
                     currentLocation: widget.currentLocation,
                     isDrawer: false,
+                    navItems: widget.navItems,
                   ),
                 ),
 
@@ -155,7 +159,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ],
               Expanded(
                 child: Text(
-                  _getPageTitle(),
+                  _getPageTitle(widget.navItems ?? ref.watch(navItemsProvider)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium ??
